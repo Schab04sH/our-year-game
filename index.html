@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Глеб и Оля — наш год</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #0d111a;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .screen.active { display: flex; }
+
+  #fade {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    z-index: 999;
+  }
+  #fade.on { opacity: 1; pointer-events: all; }
+
+  .btn {
+    background: #e84a5f;
+    color: #fff;
+    border: 3px solid #fff;
+    padding: 12px 24px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #991f30;
+    margin-top: 16px;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #991f30; }
+
+  /* Стартовый экран */
+  #s-gift { background: radial-gradient(circle at center, #1f283e 0%, #0d111a 100%); }
+  .gift-box {
+    font-size: 80px;
+    cursor: pointer;
+    animation: bounce 1.5s infinite;
+    filter: drop-shadow(0 8px 16px rgba(232,74,95,0.4));
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-12px) scale(1.05); }
+  }
+  .title-sub { color: #ff8496; margin-top: 12px; font-size: 14px; letter-spacing: 2px; }
+  .title-main { font-size: 26px; margin: 10px 0 6px; text-shadow: 2px 2px 0 #000; }
+
+  /* Карта */
+  #s-map { padding: 0; }
+  #game-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .hud-pill {
+    background: rgba(13, 17, 26, 0.85);
+    border: 2px solid #fff;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: bold;
+    pointer-events: auto;
+  }
+  #btn-final-hud {
+    display: none;
+    background: #f78fb3;
+    color: #121318;
+    border-color: #fff;
+    cursor: pointer;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  /* Модальное окно воспоминания и окно ожидания Нового года */
+  #modal-mem, #modal-ny-lock {
+    background: rgba(10, 14, 23, 0.92);
+    z-index: 50;
+    padding: 12px;
+  }
+  .mem-card {
+    background: #1a2238;
+    border: 3px solid #fff;
+    max-width: 460px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+  }
+  .mem-month { color: #f78fb3; font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+  .mem-media {
+    width: 100%;
+    height: 360px;
+    max-height: 55vh;
+    background: #0d111a;
+    border: 2px solid #4b698a;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .mem-media img, .mem-media video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center top;
+  }
+  .mem-text { font-size: 14px; line-height: 1.5; color: #e2e8f0; margin-bottom: 12px; }
+
+  .ny-timer {
+    background: #0d111a;
+    border: 2px solid #f78fb3;
+    padding: 10px 14px;
+    margin: 12px 0;
+    color: #ffe875;
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  /* Письмо и титры */
+  #s-letter, #s-credits {
+    background: radial-gradient(circle at center, #251d3a 0%, #0d111a 100%);
+  }
+  .letter-box {
+    background: #fff8f0;
+    color: #1a2238;
+    border: 4px solid #f78fb3;
+    max-width: 480px;
+    width: 100%;
+    padding: 24px;
+    text-align: left;
+    line-height: 1.6;
+    font-size: 14px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.7);
+  }
+  .credits-list {
+    max-width: 420px;
+    width: 100%;
+    text-align: left;
+    background: rgba(255,255,255,0.06);
+    border: 2px solid #fff;
+    padding: 20px;
+    margin: 16px 0;
+    line-height: 1.8;
+    font-size: 14px;
+  }
+  .credits-list span { color: #f78fb3; font-weight: bold; }
+
+  /* Кнопка звука */
+  #snd-btn {
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    z-index: 100;
+    background: rgba(13,17,26,0.85);
+    border: 2px solid #fff;
+    color: #fff;
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="fade"></div>
+<button id="snd-btn" title="Звук">🔊</button>
+
+<!-- ЭКРАН 1: ПОДАРОК -->
+<div id="s-gift" class="screen active">
+  <div class="gift-box" id="open-gift">🎁</div>
+  <div class="title-sub">нажми на подарок</div>
+  <h1 class="title-main">Глеб и Оля — наш год</h1>
+  <p style="color:#a0aec0; font-size:14px;">игра о нашем годе</p>
+  <button class="btn" id="btn-start">► НАЧАТЬ</button>
+</div>
+
+<!-- ЭКРАН 2: КАРТА -->
+<div id="s-map" class="screen">
+  <div class="hud">
+    <div class="hud-pill" id="hud-count">Сундуки: 0 / 13</div>
+    <button class="hud-pill" id="btn-final-hud">💌 ОТКРЫТЬ ПИСЬМО</button>
+    <div class="hud-pill" id="hud-season">❄️ Зима</div>
+  </div>
+  <canvas id="game-canvas"></canvas>
+</div>
+
+<!-- МОДАЛКА: ВОСПОМИНАНИЕ -->
+<div id="modal-mem" class="screen">
+  <div class="mem-card">
+    <div class="mem-month" id="m-title">25 декабря 2025</div>
+    <div class="mem-media" id="m-media"></div>
+    <div class="mem-text" id="m-desc">Описание воспоминания...</div>
+    <button class="btn" id="m-close">НА КАРТУ ►</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: БЛОКИРОВКА ДО 1 ЯНВАРЯ 2027 0:00 -->
+<div id="modal-ny-lock" class="screen">
+  <div class="mem-card">
+    <div class="mem-month" style="font-size:20px;">⏳ ЕЩЁ НЕ ВРЕМЯ…</div>
+    <div class="mem-text">
+      Все 13 сундуков открыты. Последний подарок откроется в новогоднюю ночь — <b>1 января 2027 года в 0:00</b>. Возвращайся после боя курантов!
+    </div>
+    <div class="ny-timer" id="ny-countdown">До открытия: --д --ч --м --с</div>
+    <button class="btn" id="btn-ny-ok">ПОНЯТНО</button>
+  </div>
+</div>
+
+<!-- ЭКРАН 3: ФИНАЛЬНОЕ ПИСЬМО -->
+<div id="s-letter" class="screen">
+  <div class="letter-box">
+    <h2 style="color:#e84a5f; margin-bottom:12px;">Любимой Оле ❤</h2>
+    <p>Вот и прошёл ещё один наш удивительный год — 12 месяцев, наполненных теплом, смехом, прогулками и моментами, которые навсегда останутся в памяти.</p>
+    <p style="margin-top:10px;">Спасибо тебе за каждый день рядом, за твою улыбку и за то, что делаешь этот мир ярче. Впереди у нас ещё целая жизнь и множество новых глав!</p>
+    <p style="margin-top:14px; font-weight:bold; text-align:right;">Твой Глеб</p>
+  </div>
+  <button class="btn" id="btn-to-credits">ДАЛЬШЕ ►</button>
+</div>
+
+<!-- ЭКРАН 4: ТИТРЫ -->
+<div id="s-credits" class="screen">
+  <h2 style="color:#f78fb3;">★ КОНЕЦ ПЕРВОЙ ГЛАВЫ ★</h2>
+  <div class="credits-list">
+    <div><span>В ГЛАВНЫХ РОЛЯХ:</span> Глеб и Оля</div>
+    <div><span>СЦЕНАРИЙ:</span> 2026 год</div>
+    <div><span>ЛОКАЦИИ:</span> все места, где мы были вместе</div>
+    <div><span>САУНДТРЕК:</span> Хаски — Ноктюрн</div>
+    <div><span>СПЕЦЭФФЕКТЫ:</span> 13 воспоминаний</div>
+  </div>
+  <p style="color:#ff8496; font-weight:bold;">Продолжение следует… ❤</p>
+  <button class="btn" id="btn-back-map">НА КАРТУ</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function show(el) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function fadeTo(callback) {
+  const f = $('fade');
+  f.classList.add('on');
+  setTimeout(() => {
+    callback();
+    f.classList.remove('on');
+  }, 400);
+}
+
+// ================= ЛИЧНЫЕ ПЕРСОНАЖИ (ГЛЕБ И ОЛЯ — ВИД СПЕРЕДИ) =================
+function drawCustomCoupleFront(ctx, centerX, footY, bobY) {
+  const S = 1.45;
+  const ox = Math.round(centerX - (62 * S) / 2);
+  const oy = Math.round(footY - 46 * S + bobY);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(centerX, footY + 3, 26, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const px = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      Math.round(ox + x * S),
+      Math.round(oy + y * S),
+      Math.ceil(w * S),
+      Math.ceil(h * S)
+    );
+  };
+
+  // Пиксельные сердечки
+  const drawHeart = (hx, hy) => {
+    px(hx, hy, 2, 1, '#f78fb3');
+    px(hx + 3, hy, 2, 1, '#f78fb3');
+    px(hx - 1, hy + 1, 7, 2, '#f78fb3');
+    px(hx, hy + 3, 5, 1, '#f78fb3');
+    px(hx + 1, hy + 4, 3, 1, '#f78fb3');
+    px(hx + 2, hy + 5, 1, 1, '#f78fb3');
+    px(hx, hy + 1, 1, 1, '#ffcce0');
+  };
+  drawHeart(6, 4);
+  drawHeart(29, 5);
+  drawHeart(51, 3);
+  drawHeart(55, 11);
+  px(2, 14, 1, 2, '#f78fb3');
+  px(3, 15, 1, 2, '#f78fb3');
+  px(4, 14, 1, 2, '#f78fb3');
+
+  // ГЛЕБ (СЛЕВА)
+  px(10, 16, 1, 3, '#24150e');
+  px(11, 19, 1, 2, '#24150e');
+  px(12, 21, 2, 1, '#24150e');
+  px(14, 22, 8, 1, '#24150e');
+  px(22, 21, 2, 1, '#24150e');
+  px(24, 19, 1, 2, '#24150e');
+  px(25, 16, 1, 3, '#24150e');
+
+  px(12, 15, 12, 6, '#f7d3ba');
+  px(13, 21, 10, 1, '#f7d3ba');
+  px(11, 18, 1, 1, '#e5b396');
+  px(24, 18, 1, 1, '#e5b396');
+  px(14, 21, 8, 1, '#e5b396');
+
+  // Кудрявые волосы
+  px(14, 8, 8, 1, '#24150e');
+  px(12, 9, 12, 2, '#24150e');
+  px(10, 11, 16, 5, '#24150e');
+  px(10, 16, 2, 2, '#24150e');
+  px(24, 16, 2, 2, '#24150e');
+  px(14, 9, 8, 5, '#4a2e1d');
+  px(12, 10, 12, 4, '#4a2e1d');
+  px(11, 14, 1, 4, '#4a2e1d');
+  px(24, 14, 1, 4, '#4a2e1d');
+  px(12, 14, 2, 1, '#4a2e1d');
+  px(15, 14, 2, 1, '#4a2e1d');
+  px(19, 14, 2, 1, '#4a2e1d');
+  px(22, 14, 2, 1, '#4a2e1d');
+  px(14, 15, 1, 1, '#24150e');
+  px(17, 15, 2, 1, '#24150e');
+  px(21, 15, 1, 1, '#24150e');
+  px(15, 10, 2, 1, '#6b442d');
+  px(19, 10, 3, 1, '#6b442d');
+  px(12, 12, 2, 2, '#6b442d');
+  px(17, 12, 3, 2, '#6b442d');
+  px(22, 12, 2, 2, '#6b442d');
+
+  // Брови и голубые глаза
+  px(13, 16, 3, 1, '#2b1910');
+  px(20, 16, 3, 1, '#2b1910');
+  px(14, 17, 2, 3, '#1e242b');
+  px(14, 17, 1, 1, '#ffffff');
+  px(15, 19, 1, 1, '#5d8aa8');
+  px(20, 17, 2, 3, '#1e242b');
+  px(20, 17, 1, 1, '#ffffff');
+  px(21, 19, 1, 1, '#5d8aa8');
+  px(13, 19, 1, 1, '#f0a899');
+  px(22, 19, 1, 1, '#f0a899');
+  px(17, 20, 2, 1, '#c78375');
+
+  // Чёрная футболка
+  px(12, 23, 12, 10, '#101114');
+  px(10, 24, 16, 4, '#101114');
+  px(13, 23, 10, 5, '#181a20');
+  px(14, 28, 8, 5, '#181a20');
+  px(14, 24, 3, 2, '#22252e');
+  px(19, 24, 3, 2, '#22252e');
+  px(15, 29, 6, 3, '#20232b');
+  px(16, 23, 4, 1, '#f7d3ba');
+
+  // Рукава и руки
+  px(11, 24, 2, 3, '#181a20');
+  px(11, 27, 2, 5, '#f7d3ba');
+  px(11, 32, 2, 1, '#24150e');
+  px(23, 24, 2, 3, '#181a20');
+  px(25, 26, 2, 3, '#f7d3ba');
+  px(26, 28, 3, 3, '#f7d3ba');
+
+  // Приталенные джинсы bootcut
+  px(13, 33, 10, 6, '#121318');
+  px(12, 39, 6, 5, '#121318');
+  px(18, 39, 6, 5, '#121318');
+  px(14, 33, 8, 3, '#4b698a');
+  px(14, 36, 3, 3, '#4b698a');
+  px(19, 36, 3, 3, '#4b698a');
+  px(13, 39, 4, 5, '#4b698a');
+  px(19, 39, 4, 5, '#4b698a');
+  px(14, 34, 2, 9, '#6082a8');
+  px(20, 34, 2, 9, '#6082a8');
+  px(15, 36, 1, 6, '#789bc2');
+  px(20, 36, 1, 6, '#789bc2');
+  px(13, 43, 4, 1, '#3a526e');
+  px(19, 43, 4, 1, '#3a526e');
+
+  // Красные кеды
+  px(12, 44, 6, 2, '#121318');
+  px(18, 44, 6, 2, '#121318');
+  px(13, 44, 4, 1, '#c92a3e');
+  px(19, 44, 4, 1, '#c92a3e');
+  px(13, 45, 4, 1, '#ffffff');
+  px(19, 45, 4, 1, '#ffffff');
+
+  // ОЛЯ (СПРАВА)
+  px(36, 10, 10, 4, '#3d2b18');
+  px(34, 11, 14, 3, '#3d2b18');
+  px(33, 13, 3, 21, '#3d2b18');
+  px(46, 13, 3, 21, '#3d2b18');
+  px(36, 11, 10, 3, '#9c7344');
+  px(34, 12, 2, 21, '#9c7344');
+  px(46, 12, 2, 21, '#9c7344');
+  px(37, 11, 3, 1, '#ba8c56');
+  px(42, 11, 3, 1, '#ba8c56');
+  px(34, 15, 1, 17, '#ba8c56');
+  px(47, 15, 1, 17, '#ba8c56');
+  px(34, 20, 1, 8, '#cfa16b');
+  px(47, 20, 1, 8, '#cfa16b');
+
+  // Лицо и шея Оли
+  px(36, 14, 10, 7, '#fae0cc');
+  px(37, 21, 8, 1, '#fae0cc');
+  px(39, 22, 4, 1, '#f2cfb6');
+  px(35, 13, 1, 19, '#8c6438');
+  px(46, 13, 1, 19, '#8c6438');
+  px(37, 21, 8, 1, '#e6bda1');
+
+  // Бровки и голубые глаза
+  px(37, 15, 2, 1, '#634525');
+  px(43, 15, 2, 1, '#634525');
+  px(37, 16, 3, 3, '#1e242b');
+  px(37, 16, 1, 1, '#ffffff');
+  px(39, 18, 1, 1, '#5d8aa8');
+  px(42, 16, 3, 3, '#1e242b');
+  px(42, 16, 1, 1, '#ffffff');
+  px(44, 18, 1, 1, '#5d8aa8');
+
+  // Румянец и губы
+  px(36, 19, 2, 1, '#f28b9c');
+  px(44, 19, 2, 1, '#f28b9c');
+  px(40, 20, 2, 1, '#d96b7c');
+
+  // Чёрный топ
+  px(36, 23, 10, 8, '#121318');
+  px(35, 24, 12, 4, '#121318');
+  px(37, 24, 8, 4, '#1e212b');
+  px(38, 28, 6, 3, '#1e212b');
+  px(37, 29, 1, 2, '#fae0cc');
+  px(44, 29, 1, 2, '#fae0cc');
+  px(37, 23, 1, 2, '#1e212b');
+  px(44, 23, 1, 2, '#1e212b');
+  px(38, 23, 6, 2, '#fae0cc');
+  px(39, 25, 4, 1, '#f2cfb6');
+  px(36, 26, 4, 2, '#2c303e');
+  px(42, 26, 4, 2, '#2c303e');
+  px(37, 26, 2, 1, '#3e4356');
+  px(43, 26, 2, 1, '#3e4356');
+  px(40, 26, 2, 2, '#14161d');
+
+  // Сцепленные ладони
+  px(33, 25, 3, 3, '#fae0cc');
+  px(30, 27, 4, 3, '#fae0cc');
+  px(27, 28, 5, 3, '#fae0cc');
+  px(29, 29, 1, 2, '#d9a384');
+  px(27, 31, 5, 1, '#24150e');
+  px(28, 27, 3, 1, '#24150e');
+
+  // Правая рука Оли
+  px(46, 25, 2, 6, '#fae0cc');
+  px(46, 31, 2, 1, '#3d2b18');
+
+  // Джинсы-клёш
+  px(37, 31, 8, 6, '#121318');
+  px(36, 33, 10, 4, '#121318');
+  px(35, 37, 6, 7, '#121318');
+  px(41, 37, 6, 7, '#121318');
+  px(38, 31, 6, 2, '#6890ba');
+  px(37, 33, 8, 3, '#6890ba');
+  px(37, 36, 3, 3, '#6890ba');
+  px(42, 36, 3, 3, '#6890ba');
+  px(36, 39, 4, 5, '#6890ba');
+  px(42, 39, 4, 5, '#6890ba');
+  px(38, 33, 2, 10, '#82abd6');
+  px(42, 33, 2, 10, '#82abd6');
+  px(38, 35, 1, 7, '#9bc2eb');
+  px(43, 35, 1, 7, '#9bc2eb');
+  px(36, 43, 4, 1, '#527499');
+  px(42, 43, 4, 1, '#527499');
+
+  // Светлые кроссовки
+  px(35, 44, 5, 2, '#121318');
+  px(42, 44, 5, 2, '#121318');
+  px(36, 44, 4, 1, '#e8e2d5');
+  px(42, 44, 4, 1, '#e8e2d5');
+  px(36, 45, 4, 1, '#ffffff');
+  px(42, 45, 4, 1, '#ffffff');
+}
+
+// ================= ДАННЫЕ 13 СУНДУКОВ (12 МЕСЯЦЕВ + 13-Й СУНДУК 25 ДЕКАБРЯ 2026) =================
+const MEMORIES = [
+  {
+    id: 1,
+    dateLabel: "25.12",
+    fullDate: "25 декабря 2025",
+    season: "winter",
+    x: 110,
+    y: 255,
+    file: "dec2025.mp4",
+    desc: "Помню, как ты играла Снегурочку в школе, шла уже третий день подряд и вела у меня утренник! Самая красивая Снегурочка ❤️"
+  },
+  {
+    id: 2,
+    dateLabel: "07.01",
+    fullDate: "7 января 2026",
+    season: "winter",
+    x: 345,
+    y: 95,
+    file: "jan2026.mp4",
+    desc: "Новый год и наша вечерняя прогулка, когда ты в шутку била меня пакетом с конфетами твоей бабушки! Кстати, именно в тот день я впервые побывал у неё в гостях ❤️"
+  },
+  {
+    id: 3,
+    dateLabel: "??.02",
+    fullDate: "Февраль 2026",
+    season: "winter",
+    x: 540,
+    y: 115,
+    file: "feb2026.mp4",
+    desc: "Кадров именно с этого месяца не нашлось — может, я тогда болел, а может, просто забыл сохранить. Зато есть это видео с танцующей тобой, которое всегда поднимает мне настроение ❤️"
+  },
+  {
+    id: 4,
+    dateLabel: "09.03",
+    fullDate: "9 марта 2026",
+    season: "spring",
+    x: 845,
+    y: 135,
+    file: "mar2026.jpg",
+    desc: "Первые весенние прогулки за ручку и наш главный мем того вечера: #бабка лопатой убирает воду с дороги 😄❤️"
+  },
+  {
+    id: 5,
+    dateLabel: "20.04",
+    fullDate: "20 апреля 2026",
+    season: "spring",
+    x: 475,
+    y: 285,
+    file: "apr2026.mp4",
+    desc: "Прогулка, на которой я решил проверить, как вижу тебя со своего роста, не опуская голову 😄 Кстати, в тот же день ты впервые зашла ко мне в гости домой ❤️"
+  },
+  {
+    id: 6,
+    dateLabel: "01.05",
+    fullDate: "1 мая 2026",
+    season: "spring",
+    x: 195,
+    y: 350,
+    file: "may2026.jpg",
+    desc: "Погода в этот день была суперхолодной по сравнению с прошлым годом, зато закат вышел невероятным! Кстати, именно 2 мая год назад мы с тобой впервые пошли гулять вдвоём ❤️"
+  },
+  {
+    id: 7,
+    dateLabel: "09.06",
+    fullDate: "9 июня 2026",
+    season: "summer",
+    x: 85,
+    y: 555,
+    file: "jun2026.jpg",
+    desc: "Тёплая летняя вечерняя прогулка! Кстати, сфоткались мы возле этой будки совсем неспроста — это была наша фирменная локальная шутка с Игорем и Настей того лета 😄❤️"
+  },
+  {
+    id: 8,
+    dateLabel: "02.07",
+    fullDate: "2 июля 2026",
+    season: "summer",
+    x: 245,
+    y: 785,
+    file: "jul2026.jpg",
+    desc: "Ты уехала в лагерь, я скучал дома и решил, что лучшая идея — зафотошопить, как мы вдвоём раздаём эффектные данки в NBA! Лучшая связка в истории 😄🏀❤️"
+  },
+  {
+    id: 9,
+    dateLabel: "12.08",
+    fullDate: "12 августа 2026",
+    season: "summer",
+    x: 410,
+    y: 590,
+    file: "aug2026.jpg",
+    desc: "Ночное небо, мы сидим вдвоём на скамейке, и начинается августовский звездопад… Я тогда загадал под падающую звезду, чтобы мы были вместе навсегда. И оно сбывается ❤️✨"
+  },
+  {
+    id: 10,
+    dateLabel: "26.09",
+    fullDate: "26 сентября 2026",
+    season: "autumn",
+    x: 560,
+    y: 790,
+    file: "sep2026.jpg",
+    desc: "И снова Туапсе, море и потрясающий закат… А я дома ужасно по тебе скучаю ❤️🌊"
+  },
+  {
+    id: 11,
+    dateLabel: "31.10",
+    fullDate: "31 октября 2026",
+    season: "autumn",
+    x: 845,
+    y: 740,
+    file: "oct2026.jpg",
+    desc: "Ночёвка у Карины, когда к вам начала ломиться её мама, и ты решила взять оборону в свои руки! Честно, и смешно, и страшно одновременно 😄❤️"
+  },
+  {
+    id: 12,
+    dateLabel: "01.11",
+    fullDate: "1 ноября 2026",
+    season: "autumn",
+    x: 855,
+    y: 430,
+    file: "nov2026.jpg",
+    desc: "Наша осенняя прогулка и, по моему мнению, самая эстетичная фотка с тобой, которая есть у меня в альбоме ❤️✨"
+  },
+  {
+    id: 13,
+    dateLabel: "25.12",
+    fullDate: "25 декабря 2026",
+    season: "winter",
+    x: 1320,
+    y: 420,
+    file: "dec2026.mp4",
+    desc: "SmileFace😁",
+    isFinalChest: true
+  }
+];
+
+// ================= ДОРОЖКИ ПО КАРТЕ (С ДОПОЛНИТЕЛЬНОЙ ПРЯМОЙ ДОРОЖКОЙ К 13-МУ СУНДУКУ) =================
+const PATH_POINTS = [
+  { x: 180, y: 200 },
+  { x: 350, y: 175 },
+  { x: 540, y: 215 },
+  { x: 710, y: 300 },
+  { x: 580, y: 435 },
+  { x: 400, y: 495 },
+  { x: 220, y: 465 },
+  { x: 165, y: 635 },
+  { x: 350, y: 710 },
+  { x: 550, y: 690 },
+  { x: 730, y: 600 },
+  { x: 750, y: 420 },
+  { x: 1320, y: 420 }
+];
+
+// ================= ДОМИКИ И ДЕРЕВЬЯ НА КАРТЕ =================
+const HOUSES = [
+  { x: 110, y: 125, wall: '#d9c5a0', roof: '#8f2d38' },
+  { x: 655, y: 170, wall: '#c7b299', roof: '#3c5a78' },
+  { x: 295, y: 375, wall: '#e0cfa9', roof: '#9c432c' },
+  { x: 115, y: 730, wall: '#d1bfa3', roof: '#4a6b48' },
+  { x: 675, y: 715, wall: '#d9c5a0', roof: '#7a3548' },
+  { x: 1140, y: 290, wall: '#e3d2b0', roof: '#8f2d38' },
+  { x: 1180, y: 565, wall: '#cbb89d', roof: '#3c5a78' }
+];
+
+const TREES = [
+  { x: 65,   y: 355, type: 'pine' },
+  { x: 255,  y: 115, type: 'round' },
+  { x: 445,  y: 115, type: 'pine' },
+  { x: 745,  y: 105, type: 'round' },
+  { x: 855,  y: 255, type: 'pine' },
+  { x: 850,  y: 335, type: 'round' },
+  { x: 470,  y: 380, type: 'pine' },
+  { x: 145,  y: 460, type: 'pine' },
+  { x: 315,  y: 615, type: 'round' },
+  { x: 495,  y: 610, type: 'pine' },
+  { x: 855,  y: 565, type: 'pine' },
+  { x: 380,  y: 795, type: 'round' },
+  { x: 655,  y: 805, type: 'pine' },
+  { x: 755,  y: 685, type: 'round' },
+  { x: 965,  y: 315, type: 'pine' },
+  { x: 1055, y: 525, type: 'round' },
+  { x: 1265, y: 310, type: 'pine' },
+  { x: 1320, y: 545, type: 'pine' },
+  { x: 1405, y: 365, type: 'round' }
+];
+
+// ================= ДВИЖОК КАРТЫ =================
+const canvas = $('game-canvas');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const WORLD = { w: 1480, h: 860 };
+const player = { x: 180, y: 265, tx: 180, ty: 265, speed: 3.4, bob: 0, moving: false };
+let openedIds = new Set();
+let currentSeason = 'winter';
+let particles = [];
+let gameStarted = false;
+let finaleMusicActive = false;
+
+const SEASONS = {
+  winter: { bg: '#1e2b3c', path: '#334863', label: '❄️ Зима', pColor: '#ffffff', foliage: '#3b6e5c', snowCap: true },
+  spring: { bg: '#233b2d', path: '#3c614b', label: '🌸 Весна', pColor: '#ffb7c5', foliage: '#4e8c54', snowCap: false },
+  summer: { bg: '#284b26', path: '#467a43', label: '☀️ Лето', pColor: '#ffe875', foliage: '#397a36', snowCap: false },
+  autumn: { bg: '#3e271e', path: '#664233', label: '🍂 Осень', pColor: '#e87a3e', foliage: '#b85a28', snowCap: false }
+};
+
+// ================= САУНДТРЕКИ ПО ВРЕМЕНАМ ГОДА И ФИНАЛ =================
+const TRACKS = {
+  winter: 'winter.mp3',
+  spring: 'spring.mp3',
+  summer: 'summer.mp3',
+  autumn: 'autumn.mp3',
+  finale: 'finale.mp3'
+};
+
+const bgMusic = new Audio();
+bgMusic.loop = true;
+let currentTrack = '';
+let soundOn = true;
+let activeVideo = null;
+
+function playTrack(trackKey) {
+  const src = TRACKS[trackKey];
+  if (!src) return;
+  if (currentTrack !== src) {
+    currentTrack = src;
+    bgMusic.src = src;
+  }
+  if (soundOn && !activeVideo) {
+    bgMusic.play().catch(() => {});
+  }
+}
+
+// Как только открыты первые 12 сундуков (остался 13-й), запускается финальная песня
+function checkFinaleMusicTrigger() {
+  if (finaleMusicActive) return true;
+  let firstTwelveOpened = 0;
+  for (let i = 1; i <= 12; i++) {
+    if (openedIds.has(i)) firstTwelveOpened++;
+  }
+  if (firstTwelveOpened === 12) {
+    finaleMusicActive = true;
+    playTrack('finale');
+    return true;
+  }
+  return false;
+}
+
+function setSeason(s) {
+  currentSeason = s;
+  $('hud-season').textContent = SEASONS[s].label;
+  if (!finaleMusicActive) {
+    playTrack(s);
+  }
+}
+
+for (let i = 0; i < 95; i++) {
+  particles.push({
+    x: Math.random() * WORLD.w,
+    y: Math.random() * WORLD.h,
+    r: 1.5 + Math.random() * 2.5,
+    vx: -0.4 + Math.random() * 0.8,
+    vy: 0.6 + Math.random() * 1.2
+  });
+}
+
+// ================= ОТРИСОВКА ДОМИКОВ И ДЕРЕВЬЕВ =================
+function drawTree(x, y, type, seasonStyle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(-14, 14, 28, 6);
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(-5, 2, 10, 15);
+  ctx.fillStyle = '#5c3a21';
+  ctx.fillRect(-3, 2, 6, 14);
+
+  if (type === 'pine') {
+    const layers = [
+      { y: -28, w: 16, h: 12 },
+      { y: -18, w: 26, h: 13 },
+      { y: -8,  w: 34, h: 13 }
+    ];
+    for (const l of layers) {
+      ctx.fillStyle = '#121318';
+      ctx.fillRect(-l.w / 2 - 2, l.y - 2, l.w + 4, l.h + 4);
+      ctx.fillStyle = seasonStyle.foliage;
+      ctx.fillRect(-l.w / 2, l.y, l.w, l.h);
+      if (seasonStyle.snowCap) {
+        ctx.fillStyle = '#eef6fc';
+        ctx.fillRect(-l.w / 2, l.y, l.w, 4);
+      }
+    }
+  } else {
+    ctx.fillStyle = '#121318';
+    ctx.fillRect(-18, -24, 36, 28);
+    ctx.fillRect(-14, -28, 28, 34);
+    ctx.fillStyle = seasonStyle.foliage;
+    ctx.fillRect(-16, -22, 32, 24);
+    ctx.fillRect(-12, -26, 24, 30);
+    if (seasonStyle.snowCap) {
+      ctx.fillStyle = '#eef6fc';
+      ctx.fillRect(-12, -26, 24, 6);
+      ctx.fillRect(-16, -22, 32, 4);
+    } else if (currentSeason === 'spring') {
+      ctx.fillStyle = '#ffb7c5';
+      ctx.fillRect(-10, -18, 4, 4);
+      ctx.fillRect(6, -14, 4, 4);
+      ctx.fillRect(-2, -10, 4, 4);
+    }
+  }
+  ctx.restore();
+}
+
+function drawHouse(h, seasonStyle) {
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(-28, 20, 56, 8);
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(-26, -6, 52, 30);
+  ctx.fillStyle = h.wall;
+  ctx.fillRect(-24, -4, 48, 26);
+
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(10, -28, 10, 14);
+  ctx.fillStyle = '#6e473b';
+  ctx.fillRect(12, -26, 6, 10);
+  const smokeShift = Math.sin(Date.now() * 0.004 + h.x) * 3;
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(13 + smokeShift, -35, 5, 5);
+  ctx.fillRect(15 - smokeShift, -43, 6, 5);
+
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(-30, -12, 60, 8);
+  ctx.fillRect(-24, -18, 48, 8);
+  ctx.fillRect(-16, -24, 32, 8);
+  ctx.fillStyle = h.roof;
+  ctx.fillRect(-28, -10, 56, 5);
+  ctx.fillRect(-22, -16, 44, 6);
+  ctx.fillRect(-14, -22, 28, 6);
+
+  if (seasonStyle.snowCap) {
+    ctx.fillStyle = '#eef6fc';
+    ctx.fillRect(-14, -22, 28, 4);
+    ctx.fillRect(-22, -16, 44, 3);
+    ctx.fillRect(-28, -10, 56, 3);
+  }
+
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(-6, 6, 12, 16);
+  ctx.fillStyle = '#5c3a21';
+  ctx.fillRect(-4, 8, 8, 14);
+  ctx.fillStyle = '#f5c542';
+  ctx.fillRect(2, 14, 2, 2);
+
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(-20, 4, 10, 10);
+  ctx.fillRect(10, 4, 10, 10);
+  ctx.fillStyle = '#ffdf6b';
+  ctx.fillRect(-18, 6, 6, 6);
+  ctx.fillRect(12, 6, 6, 6);
+
+  ctx.restore();
+}
+
+// Управление кликом / тапом по карте
+canvas.addEventListener('pointerdown', e => {
+  if (!$('s-map').classList.contains('active')) return;
+  const rect = canvas.getBoundingClientRect();
+  const camX = Math.max(0, Math.min(WORLD.w - W, player.x - W / 2));
+  const camY = Math.max(0, Math.min(WORLD.h - H, player.y - H / 2));
+  player.tx = Math.max(40, Math.min(WORLD.w - 40, e.clientX - rect.left + camX));
+  player.ty = Math.max(50, Math.min(WORLD.h - 40, e.clientY - rect.top + camY));
+});
+
+function stopActiveVideo() {
+  if (activeVideo) {
+    activeVideo.pause();
+    activeVideo.src = '';
+    activeVideo = null;
+  }
+}
+
+function openMemory(mem) {
+  player.moving = false;
+  player.tx = player.x;
+  player.ty = player.y;
+
+  if (!openedIds.has(mem.id)) {
+    openedIds.add(mem.id);
+    $('hud-count').textContent = `Сундуки: ${openedIds.size} / 13`;
+    if (openedIds.size === 13) {
+      $('btn-final-hud').style.display = 'block';
+    }
+  }
+
+  checkFinaleMusicTrigger();
+  setSeason(mem.season);
+
+  $('m-title').textContent = mem.fullDate;
+  $('m-desc').textContent = mem.desc;
+
+  if (mem.isFinalChest) {
+    $('m-close').textContent = 'К ПИСЬМУ ►';
+  } else {
+    $('m-close').textContent = 'НА КАРТУ ►';
+  }
+
+  stopActiveVideo();
+  const box = $('m-media');
+  box.innerHTML = '';
+
+  const isVideo = mem.file.toLowerCase().endsWith('.mp4');
+  if (isVideo) {
+    const vid = document.createElement('video');
+    vid.src = mem.file;
+    vid.controls = true;
+    vid.autoplay = true;
+    vid.loop = true;
+    vid.playsInline = true;
+    activeVideo = vid;
+    bgMusic.pause();
+    vid.onerror = () => {
+      box.innerHTML = `<div style="padding:16px; color:#82abd6; font-size:13px;">🎬 Не найден видеофайл <b>${mem.file}</b> рядом с index.html</div>`;
+    };
+    box.appendChild(vid);
+  } else {
+    const img = document.createElement('img');
+    img.src = mem.file;
+    img.alt = mem.fullDate;
+    img.onerror = () => {
+      box.innerHTML = `<div style="padding:16px; color:#82abd6; font-size:13px;">📸 Не найден файл <b>${mem.file}</b> рядом с index.html</div>`;
+    };
+    box.appendChild(img);
+  }
+
+  show($('modal-mem'));
+}
+
+// Увеличенный пиксельный сундук
+function drawChest(x, y, opened, isFinal) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(isFinal ? 1.5 : 1.35, isFinal ? 1.5 : 1.35);
+  ctx.translate(-16, -14);
+
+  if (!opened) {
+    const pulse = 0.28 + Math.sin(Date.now() * 0.006 + x) * 0.14;
+    ctx.fillStyle = isFinal
+      ? `rgba(247, 143, 179, ${pulse + 0.12})`
+      : `rgba(245, 197, 66, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(16, 16, isFinal ? 23 : 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.fillRect(2, 24, 28, 6);
+  ctx.fillStyle = '#121318';
+  ctx.fillRect(2, 6, 28, 20);
+  ctx.fillStyle = opened ? '#6b442d' : (isFinal ? '#c92a3e' : '#a85d28');
+  ctx.fillRect(4, 8, 24, 16);
+  ctx.fillStyle = '#f5c542';
+  ctx.fillRect(4, 13, 24, 3);
+  ctx.fillRect(13, 11, 6, 7);
+  if (opened) {
+    ctx.fillStyle = '#1a120b';
+    ctx.fillRect(4, 9, 24, 4);
+  }
+  ctx.restore();
+}
+
+function mapLoop() {
+  if (gameStarted) {
+    const dx = player.tx - player.x;
+    const dy = player.ty - player.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > 4) {
+      player.moving = true;
+      player.x += (dx / dist) * player.speed;
+      player.y += (dy / dist) * player.speed;
+      player.bob = Math.sin(Date.now() * 0.016) * 2.5;
+    } else {
+      player.moving = false;
+      player.bob = Math.sin(Date.now() * 0.004) * 1.2;
+    }
+
+    for (const m of MEMORIES) {
+      if (!openedIds.has(m.id) && Math.hypot(player.x - m.x, player.y - m.y) < 38) {
+        openMemory(m);
+        break;
+      }
+    }
+
+    const st = SEASONS[currentSeason];
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const camX = Math.max(0, Math.min(WORLD.w - W, player.x - W / 2));
+    const camY = Math.max(0, Math.min(WORLD.h - H, player.y - H / 2));
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // Тропинка по карте + дополнительная прямая дорожка к 13-му сундуку
+    ctx.strokeStyle = st.path;
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    PATH_POINTS.forEach((pt, i) => {
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+
+    // Домики и деревья
+    for (const h of HOUSES) {
+      drawHouse(h, st);
+    }
+    for (const t of TREES) {
+      drawTree(t.x, t.y, t.type, st);
+    }
+
+    // Маркер цели
+    if (player.moving) {
+      ctx.strokeStyle = 'rgba(247, 143, 179, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(player.tx, player.ty, 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Увеличенные сундуки и подписи дат
+    ctx.font = 'bold 13px Courier New';
+    ctx.textAlign = 'center';
+    for (const m of MEMORIES) {
+      drawChest(m.x, m.y, openedIds.has(m.id), m.isFinalChest);
+      const offsetY = m.isFinalChest ? 24 : 21;
+      ctx.fillStyle = 'rgba(13, 17, 26, 0.82)';
+      ctx.fillRect(m.x - 28, m.y + offsetY, 56, 16);
+      ctx.fillStyle = openedIds.has(m.id) ? '#a0aec0' : (m.isFinalChest ? '#f78fb3' : '#ffffff');
+      ctx.fillText(m.dateLabel, m.x, m.y + offsetY + 12);
+    }
+
+    // Личные персонажи (Глеб и Оля — вид спереди)
+    drawCustomCoupleFront(ctx, player.x, player.y, player.bob);
+
+    // Погодные частицы
+    ctx.fillStyle = st.pColor;
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y > WORLD.h) p.y = 0;
+      if (p.x > WORLD.w) p.x = 0;
+      if (p.x < 0) p.x = WORLD.w;
+      ctx.fillRect(p.x, p.y, p.r, p.r);
+    }
+
+    ctx.restore();
+  }
+  requestAnimationFrame(mapLoop);
+}
+
+// Повторное открытие открытого сундука по клику
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const camX = Math.max(0, Math.min(WORLD.w - W, player.x - W / 2));
+  const camY = Math.max(0, Math.min(WORLD.h - H, player.y - H / 2));
+  const wx = e.clientX - rect.left + camX;
+  const wy = e.clientY - rect.top + camY;
+
+  for (const m of MEMORIES) {
+    if (openedIds.has(m.id) && Math.hypot(wx - m.x, wy - m.y) < 36) {
+      openMemory(m);
+      break;
+    }
+  }
+});
+
+// ================= ПРОВЕРКА НОВОГОДНЕЙ НОЧИ (1 ЯНВАРЯ 2027 0:00) =================
+const UNLOCK_TIME = new Date('2027-01-01T00:00:00').getTime();
+let lockTimer = null;
+
+function updateNyCountdown() {
+  const diff = UNLOCK_TIME - Date.now();
+  if (diff <= 0) {
+    $('ny-countdown').textContent = 'Время пришло! Можно открывать ❤';
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  $('ny-countdown').textContent = `До открытия: ${d}д ${h}ч ${m}м ${s}с`;
+}
+
+function tryOpenFinale() {
+  stopActiveVideo();
+  finaleMusicActive = true;
+  playTrack('finale');
+  if (Date.now() < UNLOCK_TIME) {
+    updateNyCountdown();
+    clearInterval(lockTimer);
+    lockTimer = setInterval(updateNyCountdown, 1000);
+    show($('modal-ny-lock'));
+  } else {
+    clearInterval(lockTimer);
+    fadeTo(() => show($('s-letter')));
+  }
+}
+
+$('snd-btn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('snd-btn').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) {
+    if (!activeVideo && currentTrack) bgMusic.play().catch(() => {});
+  } else {
+    bgMusic.pause();
+  }
+});
+
+function startGame() {
+  fadeTo(() => {
+    gameStarted = true;
+    setSeason('winter');
+    show($('s-map'));
+  });
+}
+
+$('open-gift').addEventListener('click', startGame);
+$('btn-start').addEventListener('click', startGame);
+
+$('m-close').addEventListener('click', () => {
+  stopActiveVideo();
+  checkFinaleMusicTrigger();
+  if (openedIds.size === 13) {
+    tryOpenFinale();
+  } else {
+    if (soundOn && currentTrack) bgMusic.play().catch(() => {});
+    show($('s-map'));
+  }
+});
+
+$('btn-ny-ok').addEventListener('click', () => {
+  clearInterval(lockTimer);
+  show($('s-map'));
+});
+
+$('btn-final-hud').addEventListener('click', tryOpenFinale);
+$('btn-to-credits').addEventListener('click', () => {
+  finaleMusicActive = true;
+  playTrack('finale');
+  fadeTo(() => show($('s-credits')));
+});
+$('btn-back-map').addEventListener('click', () => {
+  finaleMusicActive = true;
+  playTrack('finale');
+  fadeTo(() => show($('s-map')));
+});
+
+requestAnimationFrame(mapLoop);
+</script>
+</body>
+</html>
